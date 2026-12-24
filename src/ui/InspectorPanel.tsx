@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CalendarClock } from 'lucide-react';
-import { formatInr } from '../engine/format';
+import { formatInr, formatInrCompact, formatSignedPct } from '../engine/format';
 import type { Artifacts, CorridorAllocation, PlanResult } from '../engine/types';
 import {
   buildPnlHistogram,
@@ -35,6 +35,21 @@ export function InspectorPanel({
     () => buildPriceCurve(allocation, corridorIndex, inspectorCtx),
     [allocation, corridorIndex, inspectorCtx],
   );
+
+  // Manual what-if price override (resets to Auto when switching corridor)
+  const [overrideFactor, setOverrideFactor] = useState<number | null>(null);
+  useEffect(() => {
+    setOverrideFactor(null);
+  }, [allocation.corridorId]);
+
+  const overridePoint =
+    overrideFactor === null
+      ? null
+      : priceCurve.find((pt) => Math.abs(pt.factor - overrideFactor) < 1e-6) ?? null;
+  const overrideDeltaProfit =
+    overridePoint === null
+      ? null
+      : overridePoint.meanProfitInr - allocation.expectedNetProfitInr;
 
   const pnlHistogram = useMemo(
     () =>
@@ -117,6 +132,48 @@ export function InspectorPanel({
         >
           {signalStripText}
         </p>
+
+        {/* Compact Corridor Price What-If Override */}
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-[10px]">
+          <label className="flex items-center gap-1.5 font-medium text-[#475569]">
+            <span>Price What-If</span>
+            <select
+              value={overrideFactor === null ? 'auto' : String(overrideFactor)}
+              onChange={(e) =>
+                setOverrideFactor(e.target.value === 'auto' ? null : Number(e.target.value))
+              }
+              aria-label="Manual corridor price override"
+              className="tabular-nums rounded border border-[#CBD5E1] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
+            >
+              <option value="auto">
+                Auto ({formatInr(allocation.recommendedPriceInr)} · {formatSignedPct(allocation.priceDeltaPct, 0)})
+              </option>
+              {priceCurve.map((pt) => (
+                <option key={pt.factor} value={String(pt.factor)}>
+                  {formatInr(pt.priceInr)} ({formatSignedPct(pt.deltaPct, 0)})
+                  {pt.isRecommended ? ' ★ Optimal' : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          {overridePoint !== null && overrideDeltaProfit !== null ? (
+            <span
+              className={
+                overrideDeltaProfit >= -1
+                  ? 'tabular-nums font-semibold text-[#047857]'
+                  : 'tabular-nums font-semibold text-[#B91C1C]'
+              }
+            >
+              What-If Profit {formatInrCompact(overridePoint.meanProfitInr)} (Δ{' '}
+              {overrideDeltaProfit >= 0 ? '+' : ''}
+              {formatInrCompact(overrideDeltaProfit)} vs optimal)
+            </span>
+          ) : (
+            <span className="tabular-nums text-[#64748B]">
+              Optimal quote locked · test any grid step
+            </span>
+          )}
+        </div>
       </div>
 
       {/* 2x2 SVG Inspector Grid */}

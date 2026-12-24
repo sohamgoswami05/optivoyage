@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import rawArtifacts from './data/ml_artifacts.json';
 import { solve } from './engine/optimizer';
 import { formatPct, formatUnits } from './engine/format';
@@ -8,25 +8,96 @@ import { CorridorTable, type CorridorFilter } from './ui/CorridorTable';
 import { InspectorPanel } from './ui/InspectorPanel';
 import { KpiStrip } from './ui/KpiStrip';
 import { MethodModal } from './ui/MethodModal';
-import { exportPlanCsv, formatHorizonRange } from './ui/analytics';
+import { BUDGET_PRESETS, exportPlanCsv, formatHorizonRange } from './ui/analytics';
+import {
+  DEFAULT_POLICY,
+  RISK_PROFILES,
+  STRESS_SHOCKS,
+  applyPolicyAndShock,
+  computeFrontier,
+  exportPlanJson,
+  formatIstClock,
+  isDefaultPolicyAndShock,
+  readUrlState,
+  writeUrlState,
+  type PinnedScenario,
+  type PolicyConfig,
+  type StressShockId,
+  type WorkspaceTab,
+} from './lab/scenarios';
+import { ScenarioBar } from './lab/ScenarioBar';
+import { FrontierView } from './lab/FrontierView';
+import { TimelineView } from './lab/TimelineView';
+import { CompareView } from './lab/CompareView';
+import { CommandPalette, type CommandItem } from './lab/CommandPalette';
 
-const artifact = rawArtifacts as Artifacts;
+const baseArtifact = rawArtifacts as Artifacts;
 const DEFAULT_CORRIDOR_ID = 'C01';
 
 export default function App() {
-  const defaultBudgetInr = artifact.plan.defaultBudgetInr;
-  const [budgetInr, setBudgetInr] = useState<number>(defaultBudgetInr);
+  const initialUrl = useMemo(() => readUrlState(), []);
+  const defaultBudgetInr = baseArtifact.plan.defaultBudgetInr;
+
+  const [budgetInr, setBudgetInr] = useState<number>(initialUrl.budgetInr ?? defaultBudgetInr);
   const [selectedCorridorId, setSelectedCorridorId] = useState<string>(DEFAULT_CORRIDOR_ID);
   const [filter, setFilter] = useState<CorridorFilter>('all');
   const [methodOpen, setMethodOpen] = useState<boolean>(false);
+  const [paletteOpen, setPaletteOpen] = useState<boolean>(false);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialUrl.tab ?? 'desk');
+  const [policy, setPolicy] = useState<PolicyConfig>({
+    ...DEFAULT_POLICY,
+    ...initialUrl.policy,
+  });
+  const [shockId, setShockId] = useState<StressShockId>(initialUrl.shockId ?? 'base');
+  const [pinned, setPinned] = useState<PinnedScenario[]>([]);
+
+  // Sync URL query params so any scenario state can be bookmarked/shared.
+  useEffect(() => {
+    writeUrlState(budgetInr, policy, shockId, activeTab);
+  }, [budgetInr, policy, shockId, activeTab]);
+
+  // Global Ctrl+K / Cmd+K quick-command palette shortcut.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const activeArtifact = useMemo(
+    () => applyPolicyAndShock(baseArtifact, policy, shockId),
+    [policy, shockId],
+  );
 
   // Solve strictly inside useMemo and time only the engine call via performance.now().
   const { plan, solveLatencyMs } = useMemo(() => {
     const start = performance.now();
-    const solved = solve(artifact, budgetInr);
+    const solved = solve(activeArtifact, budgetInr);
     const elapsed = performance.now() - start;
     return { plan: solved, solveLatencyMs: elapsed };
-  }, [budgetInr]);
+  }, [activeArtifact, budgetInr]);
+
+  const isCustomScenario = !isDefaultPolicyAndShock(policy, shockId);
+
+  const baselineAtBudget = useMemo(() => {
+    if (!isCustomScenario) return null;
+    return solve(baseArtifact, budgetInr);
+  }, [isCustomScenario, budgetInr]);
+
+  const deltaProfitInr =
+    baselineAtBudget === null
+      ? null
+      : plan.expectedNetProfitInr - baselineAtBudget.expectedNetProfitInr;
+
+  // Multi-budget Efficient Frontier (only computed when viewing Frontier tab).
+  const frontierPoints = useMemo(() => {
+    if (activeTab !== 'frontier') return [];
+    return computeFrontier(activeArtifact);
+  }, [activeTab, activeArtifact]);
 
   const selectedIndex = Math.max(
     0,
@@ -41,61 +112,243 @@ export default function App() {
     (filter === 'event_surge' &&
       selectedAllocation.corridor.bucket !== 'Event Surge');
 
-  const prebuySharePct = Math.round(artifact.plan.prebuyShare * 100);
+  const prebuySharePct = Math.round(activeArtifact.plan.prebuyShare * 100);
+
+  const handleResetAll = () => {
+    setBudgetInr(defaultBudgetInr);
+    setPolicy(DEFAULT_POLICY);
+    setShockId('base');
+    setFilter('all');
+  };
+
+  const handlePinScenario = () => {
+    if (pinned.length >= 3) return;
+    const shockLabel = STRESS_SHOCKS.find((s) => s.id === shockId)?.shortLabel ?? shockId;
+    const budgetTag = `₹${budgetInr / 100_000}L`;
+    const profTag =
+      policy.profileId === 'custom'
+        ? `Custom ${policy.prebuySharePct}/${100 - policy.prebuySharePct}`
+        : RISK_PROFILES.find((p) => p.id === policy.profileId)?.label ?? policy.profileId;
+    setPinned((prev) => [
+      ...prev,
+      {
+        id: `${Date.now()}-${prev.length}`,
+        label: `${budgetTag} · ${profTag}${shockId === 'base' ? '' : ` · ${shockLabel}`}`,
+        budgetInr,
+        policy: { ...policy },
+        shockId,
+        plan,
+        cvarCapPct: activeArtifact.plan.cvarCapPct,
+        timestampIst: formatIstClock(),
+      },
+    ]);
+  };
+
+  const handleLoadStarterCompare = () => {
+    const consPolicy: PolicyConfig = { profileId: 'conservative', prebuySharePct: 70, cvarCapPct: 3.0 };
+    const boomArt = applyPolicyAndShock(baseArtifact, DEFAULT_POLICY, 'boom');
+    const consArt = applyPolicyAndShock(baseArtifact, consPolicy, 'base');
+    const now = formatIstClock();
+    setPinned([
+      {
+        id: 'starter-balanced',
+        label: '₹50L · Balanced',
+        budgetInr: 5_000_000,
+        policy: DEFAULT_POLICY,
+        shockId: 'base',
+        plan: solve(baseArtifact, 5_000_000),
+        cvarCapPct: baseArtifact.plan.cvarCapPct,
+        timestampIst: now,
+      },
+      {
+        id: 'starter-conservative',
+        label: '₹50L · Conservative',
+        budgetInr: 5_000_000,
+        policy: consPolicy,
+        shockId: 'base',
+        plan: solve(consArt, 5_000_000),
+        cvarCapPct: consArt.plan.cvarCapPct,
+        timestampIst: now,
+      },
+      {
+        id: 'starter-boom',
+        label: '₹80L · Festival Boom',
+        budgetInr: 8_000_000,
+        policy: DEFAULT_POLICY,
+        shockId: 'boom',
+        plan: solve(boomArt, 8_000_000),
+        cvarCapPct: boomArt.plan.cvarCapPct,
+        timestampIst: now,
+      },
+    ]);
+  };
+
+  const commandItems: CommandItem[] = useMemo(() => {
+    const list: CommandItem[] = [
+      { id: 'tab-desk', group: 'View', label: 'Desk Workstation', onSelect: () => setActiveTab('desk') },
+      { id: 'tab-frontier', group: 'View', label: 'Efficient Frontier (₹10L–₹1Cr)', onSelect: () => setActiveTab('frontier') },
+      { id: 'tab-timeline', group: 'View', label: 'Pre-Buy Execution Timeline', onSelect: () => setActiveTab('timeline') },
+      { id: 'tab-compare', group: 'View', label: 'Scenario Comparison Matrix', onSelect: () => setActiveTab('compare') },
+    ];
+    for (const p of BUDGET_PRESETS) {
+      list.push({
+        id: `budget-${p.value}`,
+        group: 'Budget',
+        label: `Set budget to ${p.label}`,
+        hint: `₹${(p.value / 100_000).toFixed(0)}L`,
+        onSelect: () => setBudgetInr(p.value),
+      });
+    }
+    for (const prof of RISK_PROFILES) {
+      list.push({
+        id: `profile-${prof.id}`,
+        group: 'Profile',
+        label: `${prof.label} Risk Policy`,
+        hint: prof.summary,
+        onSelect: () =>
+          setPolicy({
+            profileId: prof.id,
+            prebuySharePct: prof.prebuySharePct,
+            cvarCapPct: prof.cvarCapPct,
+          }),
+      });
+    }
+    for (const sh of STRESS_SHOCKS) {
+      list.push({
+        id: `shock-${sh.id}`,
+        group: 'Shock',
+        label: sh.label,
+        hint: sh.description,
+        onSelect: () => setShockId(sh.id),
+      });
+    }
+    for (const c of plan.corridors) {
+      list.push({
+        id: `corridor-${c.corridorId}`,
+        group: 'Corridor',
+        label: `${c.corridorId} · ${c.corridor.name}`,
+        hint: c.corridor.bucket,
+        onSelect: () => {
+          setSelectedCorridorId(c.corridorId);
+          setActiveTab('desk');
+        },
+      });
+    }
+    list.push(
+      { id: 'act-method', group: 'Action', label: 'Open Methodology & Guardrails', onSelect: () => setMethodOpen(true) },
+      { id: 'act-csv', group: 'Action', label: 'Export Procurement Plan CSV', onSelect: () => exportPlanCsv(plan, activeArtifact) },
+      { id: 'act-json', group: 'Action', label: 'Export Scenario Snapshot JSON', onSelect: () => exportPlanJson(plan, activeArtifact, policy, shockId) },
+      { id: 'act-reset', group: 'Action', label: 'Reset All to Default Preset', onSelect: handleResetAll },
+    );
+    return list;
+  }, [plan, activeArtifact, policy, shockId]);
 
   return (
     <div className="flex min-h-svh w-full flex-col overflow-x-clip bg-[#F8FAFC] text-[#0F172A]">
       <ControlBar
         budgetInr={budgetInr}
         defaultBudgetInr={defaultBudgetInr}
-        mcPaths={artifact.plan.mcPaths}
+        mcPaths={activeArtifact.plan.mcPaths}
         solveLatencyMs={solveLatencyMs}
         onBudgetChange={setBudgetInr}
-        onReset={() => setBudgetInr(defaultBudgetInr)}
-        onExportCsv={() => exportPlanCsv(plan, artifact)}
+        onReset={handleResetAll}
+        onExportCsv={() => exportPlanCsv(plan, activeArtifact)}
         onOpenMethod={() => setMethodOpen(true)}
       />
 
+      <ScenarioBar
+        activeTab={activeTab}
+        policy={policy}
+        shockId={shockId}
+        pinnedCount={pinned.length}
+        deltaProfitInr={deltaProfitInr}
+        onTabChange={setActiveTab}
+        onPolicyChange={setPolicy}
+        onShockChange={setShockId}
+        onPinScenario={handlePinScenario}
+        onExportJson={() => exportPlanJson(plan, activeArtifact, policy, shockId)}
+        onOpenPalette={() => setPaletteOpen(true)}
+      />
+
       <main className="flex flex-1 flex-col gap-2 px-4 py-2">
-        <KpiStrip plan={plan} artifact={artifact} />
+        <KpiStrip plan={plan} artifact={activeArtifact} />
 
-        <div className="grid flex-1 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,59fr)_minmax(0,41fr)]">
-          <CorridorTable
+        {activeTab === 'desk' && (
+          <div className="grid flex-1 grid-cols-1 gap-2 lg:grid-cols-[minmax(0,59fr)_minmax(0,41fr)]">
+            <CorridorTable
+              allocations={plan.corridors}
+              selectedCorridorId={selectedAllocation.corridorId}
+              filter={filter}
+              cvarCapPct={activeArtifact.plan.cvarCapPct}
+              prebuySharePct={prebuySharePct}
+              onFilterChange={setFilter}
+              onSelectCorridor={setSelectedCorridorId}
+            />
+
+            <InspectorPanel
+              artifact={activeArtifact}
+              plan={plan}
+              allocation={selectedAllocation}
+              corridorIndex={selectedIndex}
+              isFilteredOut={isSelectedFilteredOut}
+            />
+          </div>
+        )}
+
+        {activeTab === 'frontier' && (
+          <FrontierView
+            points={frontierPoints}
+            currentBudgetInr={budgetInr}
+            cvarCapPct={activeArtifact.plan.cvarCapPct}
+            onSelectBudget={(nextB) => setBudgetInr(nextB)}
+          />
+        )}
+
+        {activeTab === 'timeline' && (
+          <TimelineView
             allocations={plan.corridors}
-            selectedCorridorId={selectedAllocation.corridorId}
-            filter={filter}
-            cvarCapPct={artifact.plan.cvarCapPct}
-            prebuySharePct={prebuySharePct}
-            onFilterChange={setFilter}
-            onSelectCorridor={setSelectedCorridorId}
+            horizonStart={activeArtifact.plan.horizonStart}
+            horizonEnd={activeArtifact.plan.horizonEnd}
+            onInspectCorridor={(cid) => {
+              setSelectedCorridorId(cid);
+              setActiveTab('desk');
+            }}
           />
+        )}
 
-          <InspectorPanel
-            artifact={artifact}
-            plan={plan}
-            allocation={selectedAllocation}
-            corridorIndex={selectedIndex}
-            isFilteredOut={isSelectedFilteredOut}
+        {activeTab === 'compare' && (
+          <CompareView
+            pinned={pinned}
+            onRemovePin={(id) => setPinned((prev) => prev.filter((p) => p.id !== id))}
+            onClearPins={() => setPinned([])}
+            onLoadStarterCompare={handleLoadStarterCompare}
           />
-        </div>
+        )}
       </main>
 
       <footer className="border-t border-[#E2E8F0] bg-white px-4 py-1 text-center text-[10.5px] font-normal text-[#475569]">
         <span className="tabular-nums">
-          Synthetic B2B dataset ({formatUnits(artifact.provenance.rows)} weekly rows ·
-          52-week holdout MAPE {formatPct(artifact.model.holdout.mapePct, 2)} · R²{' '}
-          {artifact.model.holdout.r2.toFixed(3)} · 80% coverage{' '}
-          {formatPct(artifact.model.holdout.intervalCoverage80Pct, 1)}) · Deterministic{' '}
-          {formatUnits(artifact.plan.mcPaths)}-path Monte Carlo (seed{' '}
-          {artifact.plan.mcSeed}) · Horizon{' '}
-          {formatHorizonRange(artifact.plan.horizonStart, artifact.plan.horizonEnd)}
+          Synthetic B2B dataset ({formatUnits(activeArtifact.provenance.rows)} weekly rows ·
+          52-week holdout MAPE {formatPct(activeArtifact.model.holdout.mapePct, 2)} · R²{' '}
+          {activeArtifact.model.holdout.r2.toFixed(3)} · 80% coverage{' '}
+          {formatPct(activeArtifact.model.holdout.intervalCoverage80Pct, 1)}) · Deterministic{' '}
+          {formatUnits(activeArtifact.plan.mcPaths)}-path Monte Carlo (seed{' '}
+          {activeArtifact.plan.mcSeed}) · Horizon{' '}
+          {formatHorizonRange(activeArtifact.plan.horizonStart, activeArtifact.plan.horizonEnd)}
+          {' · '}Branch: feat/next-gen-desk (Press Ctrl+K for commands)
         </span>
       </footer>
 
       <MethodModal
-        artifact={artifact}
+        artifact={activeArtifact}
         isOpen={methodOpen}
         onClose={() => setMethodOpen(false)}
+      />
+
+      <CommandPalette
+        isOpen={paletteOpen}
+        items={commandItems}
+        onClose={() => setPaletteOpen(false)}
       />
     </div>
   );
