@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react';
 import { Building2, Plane } from 'lucide-react';
 import {
   formatInr,
@@ -8,24 +9,109 @@ import {
 import type { CorridorAllocation } from '../engine/types';
 import { formatShortDate } from './analytics';
 
+export type CorridorFilter = 'all' | 'hotel' | 'flight_block' | 'event_surge';
+type SortKey = 'prebuy' | 'price' | 'profit' | 'avail' | 'buyWindow';
+type SortDir = 'desc' | 'asc';
+
+interface SortState {
+  key: SortKey;
+  dir: SortDir;
+}
+
 interface CorridorTableProps {
   allocations: CorridorAllocation[];
   selectedCorridorId: string;
+  filter: CorridorFilter;
   cvarCapPct: number;
   prebuySharePct: number;
+  onFilterChange: (next: CorridorFilter) => void;
   onSelectCorridor: (corridorId: string) => void;
 }
 
 const UPPER_PRICE_CAP_PCT = 14.95;
 
+function getSortValue(row: CorridorAllocation, key: SortKey): number {
+  switch (key) {
+    case 'prebuy':
+      return row.prebuyUnits;
+    case 'price':
+      return row.recommendedPriceInr;
+    case 'profit':
+      return row.expectedNetProfitInr;
+    case 'avail':
+      return row.expectedAvailabilityPct;
+    case 'buyWindow':
+      // Larger daysBeforeTravel means earlier order date.
+      return row.recommendedBuyWindow.daysBeforeTravel;
+  }
+}
+
 export function CorridorTable({
   allocations,
   selectedCorridorId,
+  filter,
   cvarCapPct,
   prebuySharePct,
+  onFilterChange,
   onSelectCorridor,
 }: CorridorTableProps) {
+  const [sort, setSort] = useState<SortState | null>(null);
   const spotSharePct = 100 - prebuySharePct;
+
+  const counts = useMemo(() => {
+    let hotels = 0;
+    let flights = 0;
+    let surge = 0;
+    for (const row of allocations) {
+      if (row.corridor.inventoryType === 'hotel') hotels += 1;
+      if (row.corridor.inventoryType === 'flight_block') flights += 1;
+      if (row.corridor.bucket === 'Event Surge') surge += 1;
+    }
+    return { all: allocations.length, hotels, flights, surge };
+  }, [allocations]);
+
+  const visibleRows = useMemo(() => {
+    const filtered = allocations.filter((row) => {
+      if (filter === 'hotel') return row.corridor.inventoryType === 'hotel';
+      if (filter === 'flight_block') return row.corridor.inventoryType === 'flight_block';
+      if (filter === 'event_surge') return row.corridor.bucket === 'Event Surge';
+      return true;
+    });
+
+    if (!sort) return filtered;
+
+    return [...filtered].sort((a, b) => {
+      const av = getSortValue(a, sort.key);
+      const bv = getSortValue(b, sort.key);
+      const diff = sort.dir === 'desc' ? bv - av : av - bv;
+      if (diff !== 0) return diff;
+      return a.corridorId.localeCompare(b.corridorId);
+    });
+  }, [allocations, filter, sort]);
+
+  const toggleSort = (key: SortKey) => {
+    setSort((prev) => {
+      if (!prev || prev.key !== key) return { key, dir: 'desc' };
+      if (prev.dir === 'desc') return { key, dir: 'asc' };
+      return null;
+    });
+  };
+
+  const sortArrow = (key: SortKey) => {
+    if (!sort || sort.key !== key) return null;
+    return (
+      <span className="ml-0.5 text-[8.5px] text-[#1D4ED8]" aria-hidden="true">
+        {sort.dir === 'desc' ? '▼' : '▲'}
+      </span>
+    );
+  };
+
+  const filterButtons: ReadonlyArray<{ id: CorridorFilter; label: string }> = [
+    { id: 'all', label: `All (${counts.all})` },
+    { id: 'hotel', label: `Hotels (${counts.hotels})` },
+    { id: 'flight_block', label: `Flights (${counts.flights})` },
+    { id: 'event_surge', label: `Event Surge (${counts.surge})` },
+  ];
 
   return (
     <section
@@ -33,15 +119,37 @@ export function CorridorTable({
       className="flex min-w-0 flex-col overflow-hidden rounded-md border border-[#E2E8F0] bg-white"
     >
       <div className="flex items-center justify-between gap-2 border-b border-[#E2E8F0] px-3 py-1.5">
-        <h2 className="whitespace-nowrap text-[12.5px] font-semibold text-[#0F172A]">
+        <h2 className="shrink-0 whitespace-nowrap text-[12.5px] font-semibold text-[#0F172A]">
           Corridor Allocation Plan
           <span className="tabular-nums ml-1.5 font-normal text-[#64748B]">
             — {allocations.length} corridors
           </span>
         </h2>
-        <span className="hidden whitespace-nowrap text-[10.5px] font-normal text-[#64748B] sm:inline">
-          Inspecting {selectedCorridorId} · Click any row to switch
-        </span>
+
+        <div
+          className="flex shrink-0 items-center gap-0.5"
+          role="group"
+          aria-label="Filter corridors"
+        >
+          {filterButtons.map((btn) => {
+            const active = filter === btn.id;
+            return (
+              <button
+                key={btn.id}
+                type="button"
+                onClick={() => onFilterChange(btn.id)}
+                aria-pressed={active}
+                className={
+                  active
+                    ? 'tabular-nums whitespace-nowrap rounded bg-[#EFF6FF] px-1.5 py-0.5 text-[10.5px] font-medium text-[#1D4ED8] transition-colors focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-1'
+                    : 'tabular-nums whitespace-nowrap rounded px-1.5 py-0.5 text-[10.5px] font-normal text-[#64748B] transition-colors hover:bg-[#F8FAFC] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-1'
+                }
+              >
+                {btn.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       <div className="flex-1 overflow-x-auto">
@@ -51,34 +159,79 @@ export function CorridorTable({
               <th className="py-1.5 pl-3 pr-2">Corridor</th>
               <th className="px-2 py-1.5">Bucket</th>
               <th className="px-2 py-1.5 text-right leading-tight">
-                <span className="whitespace-nowrap">Pre-Buy</span>
-                <br />
-                Qty
+                <button
+                  type="button"
+                  onClick={() => toggleSort('prebuy')}
+                  className="ml-auto inline-flex flex-col items-end whitespace-nowrap uppercase hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-2"
+                >
+                  <span className="whitespace-nowrap">
+                    Pre-Buy{sortArrow('prebuy')}
+                  </span>
+                  <span>Qty</span>
+                </button>
               </th>
-              <th className="whitespace-nowrap px-2 py-1.5 text-right">Rec. Price</th>
+              <th className="whitespace-nowrap px-2 py-1.5 text-right">
+                <button
+                  type="button"
+                  onClick={() => toggleSort('price')}
+                  className="whitespace-nowrap uppercase hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-2"
+                >
+                  Rec. Price{sortArrow('price')}
+                </button>
+              </th>
               <th className="px-2 py-1.5 text-right leading-tight">
                 <span className="whitespace-nowrap">Spot Cap</span>
                 <br />/ Sold
               </th>
               <th className="px-2 py-1.5 text-right leading-tight">
-                <span className="whitespace-nowrap">Net Profit</span>
-                <br />/ Ret.
+                <button
+                  type="button"
+                  onClick={() => toggleSort('profit')}
+                  className="ml-auto inline-flex flex-col items-end whitespace-nowrap uppercase hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-2"
+                >
+                  <span className="whitespace-nowrap">
+                    Net Profit{sortArrow('profit')}
+                  </span>
+                  <span>/ Ret.</span>
+                </button>
               </th>
-              <th className="whitespace-nowrap px-2 py-1.5 text-right">Avail.</th>
+              <th className="whitespace-nowrap px-2 py-1.5 text-right">
+                <button
+                  type="button"
+                  onClick={() => toggleSort('avail')}
+                  className="whitespace-nowrap uppercase hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-2"
+                >
+                  Avail.{sortArrow('avail')}
+                </button>
+              </th>
               <th className="px-2 py-1.5 pl-2 pr-3 text-right leading-tight">
-                <span className="whitespace-nowrap">Buy</span>
-                <br />
-                Window
+                <button
+                  type="button"
+                  onClick={() => toggleSort('buyWindow')}
+                  className="ml-auto inline-flex flex-col items-end whitespace-nowrap uppercase hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8] focus-visible:outline-offset-2"
+                  title="Sort by earliest order date / lead days"
+                >
+                  <span className="whitespace-nowrap">
+                    Buy{sortArrow('buyWindow')}
+                  </span>
+                  <span>Window</span>
+                </button>
               </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#E2E8F0]">
-            {allocations.map((row) => {
+            {visibleRows.map((row) => {
               const isSelected = row.corridorId === selectedCorridorId;
               const isSurge = row.corridor.bucket === 'Event Surge';
               const isFlight = row.corridor.inventoryType === 'flight_block';
               const isAtUpperPriceCap = row.priceDeltaPct >= UPPER_PRICE_CAP_PCT;
               const isAtLowerPriceCap = row.priceDeltaPct <= -11.95;
+
+              const { wholesaleCostInr, spotCostInr } = row.corridor.economics;
+              const whsDiscountPct =
+                spotCostInr > 0 && wholesaleCostInr < spotCostInr
+                  ? Math.round(((spotCostInr - wholesaleCostInr) / spotCostInr) * 100)
+                  : null;
 
               return (
                 <tr
@@ -116,9 +269,19 @@ export function CorridorTable({
                         <div className="truncate text-[11.5px] font-medium text-[#0F172A] xl:text-[12px]">
                           {row.corridor.name}
                         </div>
-                        <div className="tabular-nums truncate text-[10px] font-normal text-[#64748B]">
-                          {row.corridorId} · {isFlight ? 'Flight Block' : 'Hotel'} ·{' '}
-                          {row.corridor.supplier.mode}
+                        <div className="tabular-nums flex items-center gap-1 whitespace-nowrap text-[10px] font-normal text-[#64748B]">
+                          <span>
+                            {row.corridorId} · {isFlight ? 'Flight' : 'Hotel'} ·{' '}
+                            {row.corridor.supplier.mode}
+                          </span>
+                          {whsDiscountPct !== null && (
+                            <span
+                              className="text-[#475569]"
+                              title={`Wholesale pre-buy cost is ${whsDiscountPct}% below spot rate`}
+                            >
+                              · Whs −{whsDiscountPct}%
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>

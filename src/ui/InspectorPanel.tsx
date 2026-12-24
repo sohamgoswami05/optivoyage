@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { CalendarClock } from 'lucide-react';
+import { formatInr } from '../engine/format';
 import type { Artifacts, CorridorAllocation, PlanResult } from '../engine/types';
 import {
   buildPnlHistogram,
@@ -18,6 +19,7 @@ interface InspectorPanelProps {
   plan: PlanResult;
   allocation: CorridorAllocation;
   corridorIndex: number;
+  isFilteredOut?: boolean;
 }
 
 export function InspectorPanel({
@@ -25,6 +27,7 @@ export function InspectorPanel({
   plan,
   allocation,
   corridorIndex,
+  isFilteredOut = false,
 }: InspectorPanelProps) {
   const inspectorCtx = useMemo(() => getInspectorEngineContext(artifact), [artifact]);
 
@@ -54,14 +57,25 @@ export function InspectorPanel({
 
   const isSurge = allocation.corridor.bucket === 'Event Surge';
   const effectiveRecoveryPct = inspectorCtx.profile.recoveryFractionOfCost * 100;
+  const { economics, supplier } = allocation.corridor;
+
+  const signalStripText = `Supplier ${supplier.mode} · Wholesale ${formatInr(
+    economics.wholesaleCostInr,
+  )} vs Spot ${formatInr(
+    economics.spotCostInr,
+  )} · Elasticity ${economics.priceElasticity.toFixed(
+    2,
+  )} · Cancel σ ${economics.cancelRateSigma.toFixed(
+    2,
+  )} · Lead ${supplier.contractLeadTimeDays}d`;
 
   return (
     <aside
       aria-label="Corridor inspector"
-      className="flex min-w-0 flex-col rounded-md border border-[#E2E8F0] bg-white p-3"
+      className="flex min-w-0 flex-col rounded-md border border-[#E2E8F0] bg-white p-2.5"
     >
       {/* Inspector Header */}
-      <div className="border-b border-[#E2E8F0] pb-2">
+      <div className="border-b border-[#E2E8F0] pb-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex min-w-0 items-baseline gap-1.5">
             <h2 className="truncate text-[13.5px] font-semibold text-[#0F172A]">
@@ -69,6 +83,9 @@ export function InspectorPanel({
             </h2>
             <span className="tabular-nums shrink-0 text-[10.5px] font-normal text-[#64748B]">
               {allocation.corridorId}
+              {isFilteredOut && (
+                <span className="ml-1 text-[#94A3B8]">(filtered)</span>
+              )}
             </span>
           </div>
 
@@ -93,10 +110,17 @@ export function InspectorPanel({
           <CalendarClock className="mt-0.5 h-3 w-3 shrink-0 text-[#475569]" strokeWidth={1.6} />
           <span>{allocation.recommendedBuyWindow.rationale}</span>
         </p>
+
+        <p
+          className="tabular-nums mt-0.5 truncate text-[10.5px] font-normal text-[#64748B]"
+          title={signalStripText}
+        >
+          {signalStripText}
+        </p>
       </div>
 
       {/* 2x2 SVG Inspector Grid */}
-      <div className="mt-2.5 grid flex-1 grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="mt-2 grid flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
         <DemandBandChart allocation={allocation} />
         <PriceElasticityChart
           points={priceCurve}

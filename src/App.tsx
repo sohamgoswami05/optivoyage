@@ -4,9 +4,10 @@ import { solve } from './engine/optimizer';
 import { formatPct, formatUnits } from './engine/format';
 import type { Artifacts } from './engine/types';
 import { ControlBar } from './ui/ControlBar';
-import { CorridorTable } from './ui/CorridorTable';
+import { CorridorTable, type CorridorFilter } from './ui/CorridorTable';
 import { InspectorPanel } from './ui/InspectorPanel';
 import { KpiStrip } from './ui/KpiStrip';
+import { MethodModal } from './ui/MethodModal';
 import { exportPlanCsv, formatHorizonRange } from './ui/analytics';
 
 const artifact = rawArtifacts as Artifacts;
@@ -16,6 +17,8 @@ export default function App() {
   const defaultBudgetInr = artifact.plan.defaultBudgetInr;
   const [budgetInr, setBudgetInr] = useState<number>(defaultBudgetInr);
   const [selectedCorridorId, setSelectedCorridorId] = useState<string>(DEFAULT_CORRIDOR_ID);
+  const [filter, setFilter] = useState<CorridorFilter>('all');
+  const [methodOpen, setMethodOpen] = useState<boolean>(false);
 
   // Solve strictly inside useMemo and time only the engine call via performance.now().
   const { plan, solveLatencyMs } = useMemo(() => {
@@ -31,6 +34,13 @@ export default function App() {
   );
   const selectedAllocation = plan.corridors[selectedIndex];
 
+  const isSelectedFilteredOut =
+    (filter === 'hotel' && selectedAllocation.corridor.inventoryType !== 'hotel') ||
+    (filter === 'flight_block' &&
+      selectedAllocation.corridor.inventoryType !== 'flight_block') ||
+    (filter === 'event_surge' &&
+      selectedAllocation.corridor.bucket !== 'Event Surge');
+
   const prebuySharePct = Math.round(artifact.plan.prebuyShare * 100);
 
   return (
@@ -43,6 +53,7 @@ export default function App() {
         onBudgetChange={setBudgetInr}
         onReset={() => setBudgetInr(defaultBudgetInr)}
         onExportCsv={() => exportPlanCsv(plan, artifact)}
+        onOpenMethod={() => setMethodOpen(true)}
       />
 
       <main className="flex flex-1 flex-col gap-2 px-4 py-2">
@@ -52,8 +63,10 @@ export default function App() {
           <CorridorTable
             allocations={plan.corridors}
             selectedCorridorId={selectedAllocation.corridorId}
+            filter={filter}
             cvarCapPct={artifact.plan.cvarCapPct}
             prebuySharePct={prebuySharePct}
+            onFilterChange={setFilter}
             onSelectCorridor={setSelectedCorridorId}
           />
 
@@ -62,6 +75,7 @@ export default function App() {
             plan={plan}
             allocation={selectedAllocation}
             corridorIndex={selectedIndex}
+            isFilteredOut={isSelectedFilteredOut}
           />
         </div>
       </main>
@@ -77,6 +91,12 @@ export default function App() {
           {formatHorizonRange(artifact.plan.horizonStart, artifact.plan.horizonEnd)}
         </span>
       </footer>
+
+      <MethodModal
+        artifact={artifact}
+        isOpen={methodOpen}
+        onClose={() => setMethodOpen(false)}
+      />
     </div>
   );
 }
