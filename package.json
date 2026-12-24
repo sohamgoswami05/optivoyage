@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "verify:preset": "tsx scripts/verify_preset.ts",
     "export:sensitivity": "tsx scripts/export_sensitivity.ts"
