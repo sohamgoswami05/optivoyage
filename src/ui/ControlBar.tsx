@@ -11,7 +11,6 @@ import {
   MagneticButton,
   ProgressExportButton,
   ThemeSquashToggle,
-  useVelocityTilt,
 } from '../craft/primitives';
 
 interface ControlBarProps {
@@ -41,7 +40,6 @@ export function ControlBar({
 }: ControlBarProps) {
   const isDefault = budgetInr === defaultBudgetInr;
   const activePresetIdx = BUDGET_PRESETS.findIndex((p) => p.value === budgetInr);
-  const bubbleTilt = useVelocityTilt(budgetInr);
 
   // Measure active preset button geometry so the cobalt pill glides smoothly via translateX.
   const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -101,18 +99,7 @@ export function ControlBar({
               className="budget-slider w-24 sm:w-28 xl:w-36"
               aria-label="Maximum input budget in INR"
             />
-            <span
-              className="tabular-nums min-w-[92px] shrink-0 whitespace-nowrap rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-center text-[12px] font-semibold text-[#0F172A]"
-              style={{
-                transform: `rotate(${bubbleTilt.toFixed(2)}deg)`,
-                transformOrigin: 'center bottom',
-                transition:
-                  bubbleTilt === 0
-                    ? 'transform 340ms cubic-bezier(0.22,1,0.36,1)'
-                    : 'transform 80ms ease-out',
-              }}
-              title="Velocity-tilting budget readout"
-            >
+            <span className="tabular-nums min-w-[92px] shrink-0 whitespace-nowrap rounded border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-1 text-center text-[12px] font-semibold text-[#0F172A]">
               {formatInr(budgetInr)}
             </span>
           </div>

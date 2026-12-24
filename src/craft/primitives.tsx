@@ -575,35 +575,6 @@ export function ExpandingSearch({
   );
 }
 
-/* ── 9. Velocity Tilt Budget Bubble (swings with actual drag speed) ──────── */
-export function useVelocityTilt(value: number) {
-  const prevRef = useRef<{ val: number; t: number }>({ val: value, t: performance.now() });
-  const [angle, setAngle] = useState(0);
-  const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const now = performance.now();
-    const dt = Math.max(16, now - prevRef.current.t);
-    const dv = value - prevRef.current.val;
-    prevRef.current = { val: value, t: now };
-    if (dv === 0) return;
-
-    // Velocity -> clamped tilt angle (-11deg .. +11deg)
-    const raw = (dv / 100_000) * (90 / dt) * 2.4;
-    const clamped = Math.max(-11, Math.min(11, raw));
-    setAngle(clamped);
-
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setAngle(0), 110);
-  }, [value]);
-
-  useEffect(() => () => {
-    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-  }, []);
-
-  return angle;
-}
-
 /* ── 10. Liquid Heart (glass sloshes diagonally then settles) ────────────── */
 export function LiquidHeartButton({
   active,
