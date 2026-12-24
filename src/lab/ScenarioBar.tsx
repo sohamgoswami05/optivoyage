@@ -1,4 +1,4 @@
-import { BookmarkPlus, Command, FileJson } from 'lucide-react';
+import { BookmarkPlus, Command, FileJson, FileText } from 'lucide-react';
 import { formatInrCompact } from '../engine/format';
 import {
   RISK_PROFILES,
@@ -19,6 +19,7 @@ interface ScenarioBarProps {
   onShockChange: (shock: StressShockId) => void;
   onPinScenario: () => void;
   onExportJson: () => void;
+  onExportBrief: () => void;
   onOpenPalette: () => void;
 }
 
@@ -26,6 +27,8 @@ const TABS: ReadonlyArray<{ id: WorkspaceTab; label: string }> = [
   { id: 'desk', label: 'Desk' },
   { id: 'frontier', label: 'Frontier' },
   { id: 'timeline', label: 'Timeline' },
+  { id: 'matrix', label: 'Risk Matrix' },
+  { id: 'waves', label: 'Waves' },
   { id: 'compare', label: 'Compare' },
 ];
 
@@ -40,6 +43,7 @@ export function ScenarioBar({
   onShockChange,
   onPinScenario,
   onExportJson,
+  onExportBrief,
   onOpenPalette,
 }: ScenarioBarProps) {
   return (
@@ -213,6 +217,16 @@ export function ScenarioBar({
         >
           <FileJson className="h-3 w-3 text-[#475569]" strokeWidth={1.75} />
           <span>JSON</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onExportBrief}
+          title="Download formatted Markdown executive brief"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
+        >
+          <FileText className="h-3 w-3 text-[#475569]" strokeWidth={1.75} />
+          <span>Brief</span>
         </button>
 
         <button

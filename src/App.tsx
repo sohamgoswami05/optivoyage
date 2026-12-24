@@ -15,6 +15,7 @@ import {
   STRESS_SHOCKS,
   applyPolicyAndShock,
   computeFrontier,
+  exportExecutiveBrief,
   exportPlanJson,
   formatIstClock,
   isDefaultPolicyAndShock,
@@ -28,6 +29,8 @@ import {
 import { ScenarioBar } from './lab/ScenarioBar';
 import { FrontierView } from './lab/FrontierView';
 import { TimelineView } from './lab/TimelineView';
+import { CorrelationHeatmapView } from './lab/CorrelationHeatmapView';
+import { WavesView } from './lab/WavesView';
 import { CompareView } from './lab/CompareView';
 import { CommandPalette, type CommandItem } from './lab/CommandPalette';
 
@@ -188,6 +191,8 @@ export default function App() {
       { id: 'tab-desk', group: 'View', label: 'Desk Workstation', onSelect: () => setActiveTab('desk') },
       { id: 'tab-frontier', group: 'View', label: 'Efficient Frontier (₹10L–₹1Cr)', onSelect: () => setActiveTab('frontier') },
       { id: 'tab-timeline', group: 'View', label: 'Pre-Buy Execution Timeline', onSelect: () => setActiveTab('timeline') },
+      { id: 'tab-matrix', group: 'View', label: 'Risk Matrix & Supplier Scorecard', onSelect: () => setActiveTab('matrix') },
+      { id: 'tab-waves', group: 'View', label: 'Rolling T−90/T−35/T−10 Waves', onSelect: () => setActiveTab('waves') },
       { id: 'tab-compare', group: 'View', label: 'Scenario Comparison Matrix', onSelect: () => setActiveTab('compare') },
     ];
     for (const p of BUDGET_PRESETS) {
@@ -238,6 +243,7 @@ export default function App() {
       { id: 'act-method', group: 'Action', label: 'Open Methodology & Guardrails', onSelect: () => setMethodOpen(true) },
       { id: 'act-csv', group: 'Action', label: 'Export Procurement Plan CSV', onSelect: () => exportPlanCsv(plan, activeArtifact) },
       { id: 'act-json', group: 'Action', label: 'Export Scenario Snapshot JSON', onSelect: () => exportPlanJson(plan, activeArtifact, policy, shockId) },
+      { id: 'act-brief', group: 'Action', label: 'Download Executive Brief (.md)', onSelect: () => exportExecutiveBrief(plan, activeArtifact, policy, shockId) },
       { id: 'act-reset', group: 'Action', label: 'Reset All to Default Preset', onSelect: handleResetAll },
     );
     return list;
@@ -267,6 +273,7 @@ export default function App() {
         onShockChange={setShockId}
         onPinScenario={handlePinScenario}
         onExportJson={() => exportPlanJson(plan, activeArtifact, policy, shockId)}
+        onExportBrief={() => exportExecutiveBrief(plan, activeArtifact, policy, shockId)}
         onOpenPalette={() => setPaletteOpen(true)}
       />
 
@@ -315,6 +322,19 @@ export default function App() {
             }}
           />
         )}
+
+        {activeTab === 'matrix' && (
+          <CorrelationHeatmapView
+            artifact={activeArtifact}
+            allocations={plan.corridors}
+            onInspectCorridor={(cid) => {
+              setSelectedCorridorId(cid);
+              setActiveTab('desk');
+            }}
+          />
+        )}
+
+        {activeTab === 'waves' && <WavesView plan={plan} />}
 
         {activeTab === 'compare' && (
           <CompareView

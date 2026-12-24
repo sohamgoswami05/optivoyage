@@ -1,7 +1,7 @@
 import type { Artifacts, PlanResult } from '../engine/types';
 import { solve } from '../engine/optimizer';
 
-export type WorkspaceTab = 'desk' | 'frontier' | 'timeline' | 'compare';
+export type WorkspaceTab = 'desk' | 'frontier' | 'timeline' | 'matrix' | 'waves' | 'compare';
 export type RiskProfileId = 'conservative' | 'balanced' | 'growth' | 'custom';
 export type StressShockId = 'base' | 'disruption' | 'boom' | 'price_war' | 'liquidity';
 
@@ -347,7 +347,7 @@ export interface UrlDeskState {
 }
 
 const VALID_SHOCKS = new Set<StressShockId>(['base', 'disruption', 'boom', 'price_war', 'liquidity']);
-const VALID_TABS = new Set<WorkspaceTab>(['desk', 'frontier', 'timeline', 'compare']);
+const VALID_TABS = new Set<WorkspaceTab>(['desk', 'frontier', 'timeline', 'matrix', 'waves', 'compare']);
 const VALID_PROFILES = new Set<RiskProfileId>(['conservative', 'balanced', 'growth', 'custom']);
 
 export function readUrlState(): UrlDeskState {
@@ -391,4 +391,48 @@ export function writeUrlState(
   const qs = params.toString();
   const next = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
   window.history.replaceState(null, '', next);
+}
+
+/** Generate and download a standalone Markdown executive brief for the active plan. */
+export function exportExecutiveBrief(
+  plan: PlanResult,
+  artifact: Artifacts,
+  policy: PolicyConfig,
+  shockId: StressShockId,
+): void {
+  const shock = STRESS_SHOCKS.find((s) => s.id === shockId) ?? STRESS_SHOCKS[0];
+  const lines = [
+    `# OptiVoyage AI — Executive Procurement Brief`,
+    ``,
+    `- **Generated:** ${formatIstClock()}`,
+    `- **Budget Cap:** ₹${Math.round(plan.budgetInr).toLocaleString('en-IN')}`,
+    `- **Risk Policy:** ${policy.profileId.toUpperCase()} (${policy.prebuySharePct}% pre-buy cap / ${100 - policy.prebuySharePct}% spot reserve, ${policy.cvarCapPct.toFixed(1)}% CVaR cap)`,
+    `- **Scenario:** ${shock.label} — ${shock.description}`,
+    `- **Horizon:** ${artifact.plan.horizonStart} to ${artifact.plan.horizonEnd}`,
+    ``,
+    `## Portfolio Summary (Synthetic 2,912-row Benchmark, seed 20260201)`,
+    `- **Deployed Capital:** ₹${Math.round(plan.deployedCapitalInr).toLocaleString('en-IN')} (Unallocated: ₹${Math.round(plan.unallocatedPrebuyInr).toLocaleString('en-IN')})`,
+    `- **Expected Net Profit:** ₹${Math.round(plan.expectedNetProfitInr).toLocaleString('en-IN')}`,
+    `- **Expected Return:** ${plan.expectedReturnPct.toFixed(1)}%`,
+    `- **Bookable Availability:** ${plan.expectedAvailabilityPct.toFixed(1)}%`,
+    `- **95% Tail CVaR:** ${plan.cvarPct.toFixed(1)}% (Tail Loss ₹${Math.round(plan.cvarAmountInr).toLocaleString('en-IN')})`,
+    ``,
+    `## Corridor Orders`,
+    `| Corridor | Bucket | Pre-Buy Qty | Rec. Price | Net Profit | Order By |`,
+    `| :--- | :--- | ---: | ---: | ---: | :--- |`,
+    ...plan.corridors.map(
+      (c) =>
+        `| ${c.corridorId} ${c.corridor.name} | ${c.corridor.bucket} | ${c.prebuyUnits} | ₹${Math.round(c.recommendedPriceInr).toLocaleString('en-IN')} | ₹${Math.round(c.expectedNetProfitInr).toLocaleString('en-IN')} | ${c.recommendedBuyWindow.latestOrderDate} (${c.recommendedBuyWindow.daysBeforeTravel}d) |`,
+    ),
+  ];
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `optivoyage_brief_${Math.round(plan.budgetInr)}_${shockId}.md`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 }
