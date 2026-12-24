@@ -6,7 +6,8 @@ Budget-capped travel inventory pre-buy, dynamic pricing, and tail-risk workstati
 [![Repository](https://img.shields.io/badge/GitHub-sohamgoswami05%2Foptivoyage-0F172A?style=flat-square)](https://github.com/sohamgoswami05/optivoyage)
 [![Deterministic Check](https://img.shields.io/badge/verify%3Apreset-Golden%20match-047857?style=flat-square)](#quick-start--deterministic-replay)
 
-- **Live Demo:** https://optivoyage.pages.dev *(HTTP 200 verified)*
+- **Live:** https://optivoyage.pages.dev *(HTTP 200 verified)*
+- **Upcoming Version Demo:** https://optivoyageai.pages.dev
 - **Team:** Chup-Chaps
 - **Team Member(s):** Soham Goswami (Team Leader), Saswatayu Sengupta (Team Member)
 - **Track:** Track 1 — Automate Inventory Optimization
