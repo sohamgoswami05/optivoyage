@@ -1,0 +1,664 @@
+{
+  "corridors": [
+    {
+      "bucket": "Event Surge",
+      "capacityUnits": 442,
+      "destination": "Goa",
+      "economics": {
+        "cancelRateSigma": 0.20551345088590423,
+        "expectedCancellationPct": 7.91,
+        "priceElasticity": -5.2,
+        "referenceSellPriceInr": 3986,
+        "spotCostInr": 3747,
+        "wholesaleCostInr": 3109
+      },
+      "forecast": {
+        "eventIntensity": 0.822,
+        "eventLabel": "Goa Carnival",
+        "lookToBook": 8.04,
+        "q10": 421,
+        "q50": 442,
+        "q90": 442,
+        "season": "peak",
+        "trailingSoldOutPct": 21.64
+      },
+      "id": "C01",
+      "inventoryType": "hotel",
+      "name": "Goa Beach Hotels",
+      "origin": null,
+      "supplier": {
+        "apiLatencyHours": 2.05,
+        "contractLeadTimeDays": 18,
+        "mode": "API",
+        "spotFillRatePct": 92.9,
+        "spotLeadTimeDays": 3
+      },
+      "unitLabel": "room-nights"
+    },
+    {
+      "bucket": "Core",
+      "capacityUnits": 357,
+      "destination": "Jaipur",
+      "economics": {
+        "cancelRateSigma": 0.23878727402380295,
+        "expectedCancellationPct": 6.45,
+        "priceElasticity": -5.05,
+        "referenceSellPriceInr": 3367,
+        "spotCostInr": 3098,
+        "wholesaleCostInr": 2660
+      },
+      "forecast": {
+        "eventIntensity": 0.0,
+        "eventLabel": null,
+        "lookToBook": 9.51,
+        "q10": 245,
+        "q50": 281,
+        "q90": 333,
+        "season": "shoulder",
+        "trailingSoldOutPct": 32.98
+      },
+      "id": "C02",
+      "inventoryType": "hotel",
+      "name": "Jaipur Heritage Hotels",
+      "origin": null,
+      "supplier": {
+        "apiLatencyHours": 1.9,
+        "contractLeadTimeDays": 21,
+        "mode": "API",
+        "spotFillRatePct": 86.9,
+        "spotLeadTimeDays": 5
+      },
+      "unitLabel": "room-nights"
+    },
+    {
+      "bucket": "Core",
+      "capacityUnits": 374,
+      "destination": "Alleppey",
+      "economics": {
+        "cancelRateSigma": 0.22635239625015888,
+        "expectedCancellationPct": 6.279999999999999,
+        "priceElasticity": -4.9,
+        "referenceSellPriceInr": 3584,
+        "spotCostInr": 3261,
+        "wholesaleCostInr": 2867
+      },
+      "forecast": {
+        "eventIntensity": 0.0,
+        "eventLabel": null,
+        "lookToBook": 12.32,
+        "q10": 306,
+        "q50": 336,
+        "q90": 374,
+        "season": "shoulder",
+        "trailingSoldOutPct": 17.16
+      },
+      "id": "C03",
+      "inventoryType": "hotel",
+      "name": "Kerala Backwater Resorts",
+      "origin": null,
+      "supplier": {
+        "apiLatencyHours": 3.82,
+        "contractLeadTimeDays": 24,
+        "mode": "EDI",
+        "spotFillRatePct": 85.5,
+        "spotLeadTimeDays": 6
+      },
+      "unitLabel": "room-nights"
+    },
+    {
+      "bucket": "Core",
+      "capacityUnits": 323,
+      "destination": "Shimla",
+      "economics": {
+        "cancelRateSigma": 0.22041180087923593,
+        "expectedCancellationPct": 7.08,
+        "priceElasticity": -4.75,
+        "referenceSellPriceInr": 3194,
+        "spotCostInr": 3002,
+        "wholesaleCostInr": 2587
+      },
+      "forecast": {
+        "eventIntensity": 0.0,
+        "eventLabel": null,
+        "lookToBook": 7.29,
+        "q10": 192,
+        "q50": 235,
+        "q90": 251,
+        "season": "shoulder",
+        "trailingSoldOutPct": 0.0
+      },
+      "id": "C04",
+      "inventoryType": "hotel",
+      "name": "Shimla Hill Hotels",
+      "origin": null,
+      "supplier": {
+        "apiLatencyHours": 4.45,
+        "contractLeadTimeDays": 16,
+        "mode": "EDI",
+        "spotFillRatePct": 88.1,
+        "spotLeadTimeDays": 6
+      },
+      "unitLabel": "room-nights"
+    },
+    {
+      "bucket": "Event Surge",
+      "capacityUnits": 306,
+      "destination": "Dubai",
+      "economics": {
+        "cancelRateSigma": 0.21071354942099624,
+        "expectedCancellationPct": 9.85,
+        "priceElasticity": -4.6,
+        "referenceSellPriceInr": 6503,
+        "spotCostInr": 6113,
+        "wholesaleCostInr": 5332
+      },
+      "forecast": {
+        "eventIntensity": 0.788,
+        "eventLabel": "Dubai Desert Classic",
+        "lookToBook": 11.6,
+        "q10": 242,
+        "q50": 277,
+        "q90": 306,
+        "season": "peak",
+        "trailingSoldOutPct": 0.0
+      },
+      "id": "C05",
+      "inventoryType": "hotel",
+      "name": "Dubai City Hotel Block",
+      "origin": null,
+      "supplier": {
+        "apiLatencyHours": 1.95,
+        "contractLeadTimeDays": 28,
+        "mode": "API",
+        "spotFillRatePct": 94.39999999999999,
+        "spotLeadTimeDays": 3
+      },
+      "unitLabel": "room-nights"
+    },
+    {
+      "bucket": "Core",
+      "capacityUnits": 289,
+      "destination": "Singapore",
+      "economics": {
+        "cancelRateSigma": 0.22518047969107857,
+        "expectedCancellationPct": 6.4,
+        "priceElasticity": -4.45,
+        "referenceSellPriceInr": 5992,
+        "spotCostInr": 5573,
+        "wholesaleCostInr": 4973
+      },
+      "forecast": {
+        "eventIntensity": 0.0,
+        "eventLabel": null,
+        "lookToBook": 12.75,
+        "q10": 143,
+        "q50": 172,
+        "q90": 204,
+        "season": "shoulder",
+        "trailingSoldOutPct": 0.0
+      },
+      "id": "C06",
+      "inventoryType": "hotel",
+      "name": "Singapore City Hotel Block",
+      "origin": null,
+      "supplier": {
+        "apiLatencyHours": 1.27,
+        "contractLeadTimeDays": 27,
+        "mode": "API",
+        "spotFillRatePct": 91.60000000000001,
+        "spotLeadTimeDays": 3
+      },
+      "unitLabel": "room-nights"
+    },
+    {
+      "bucket": "Event Surge",
+      "capacityUnits": 374,
+      "destination": "Goa",
+      "economics": {
+        "cancelRateSigma": 0.2354027788446576,
+        "expectedCancellationPct": 9.71,
+        "priceElasticity": -4.3,
+        "referenceSellPriceInr": 5406,
+        "spotCostInr": 5082,
+        "wholesaleCostInr": 4541
+      },
+      "forecast": {
+        "eventIntensity": 0.741,
+        "eventLabel": "Republic Day Getaway",
+        "lookToBook": 9.15,
+        "q10": 282,
+        "q50": 334,
+        "q90": 369,
+        "season": "peak",
+        "trailingSoldOutPct": 2.75
+      },
+      "id": "C07",
+      "inventoryType": "flight_block",
+      "name": "Delhi\u2013Goa Flight Block",
+      "origin": "Delhi",
+      "supplier": {
+        "apiLatencyHours": 1.5,
+        "contractLeadTimeDays": 14,
+        "mode": "API",
+        "spotFillRatePct": 91.2,
+        "spotLeadTimeDays": 2
+      },
+      "unitLabel": "seats"
+    },
+    {
+      "bucket": "Core",
+      "capacityUnits": 306,
+      "destination": "Dubai",
+      "economics": {
+        "cancelRateSigma": 0.2144158149987881,
+        "expectedCancellationPct": 9.9,
+        "priceElasticity": -4.2,
+        "referenceSellPriceInr": 5833,
+        "spotCostInr": 5366,
+        "wholesaleCostInr": 4900
+      },
+      "forecast": {
+        "eventIntensity": 0.0,
+        "eventLabel": null,
+        "lookToBook": 11.15,
+        "q10": 229,
+        "q50": 270,
+        "q90": 306,
+        "season": "peak",
+        "trailingSoldOutPct": 0.0
+      },
+      "id": "C08",
+      "inventoryType": "flight_block",
+      "name": "Mumbai\u2013Dubai Flight Block",
+      "origin": "Mumbai",
+      "supplier": {
+        "apiLatencyHours": 2.41,
+        "contractLeadTimeDays": 15,
+        "mode": "EDI",
+        "spotFillRatePct": 85.8,
+        "spotLeadTimeDays": 4
+      },
+      "unitLabel": "seats"
+    }
+  ],
+  "model": {
+    "estimator": "GradientBoostingRegressor",
+    "featureImportances": [
+      {
+        "feature": "numeric__bookings_ly",
+        "importance": 0.40988319640568516
+      },
+      {
+        "feature": "numeric__log_search_volume",
+        "importance": 0.15561599871018011
+      },
+      {
+        "feature": "numeric__search_volume",
+        "importance": 0.13746704326104703
+      },
+      {
+        "feature": "numeric__look_to_book",
+        "importance": 0.05960996468508525
+      },
+      {
+        "feature": "numeric__log_look_to_book",
+        "importance": 0.05134491280944699
+      },
+      {
+        "feature": "numeric__capacity_units",
+        "importance": 0.03947561463192347
+      },
+      {
+        "feature": "numeric__spot_cost_inr",
+        "importance": 0.02329737230934748
+      },
+      {
+        "feature": "numeric__supplier_api_latency_hours",
+        "importance": 0.01754013833539901
+      },
+      {
+        "feature": "numeric__spot_fill_rate",
+        "importance": 0.013676423550659646
+      },
+      {
+        "feature": "numeric__cancel_rate_trailing_4w",
+        "importance": 0.011218500346806074
+      },
+      {
+        "feature": "numeric__reference_sell_price_inr",
+        "importance": 0.010947612271352207
+      },
+      {
+        "feature": "numeric__competitor_price_index",
+        "importance": 0.01056226472854699
+      },
+      {
+        "feature": "numeric__event_intensity",
+        "importance": 0.006841961492103454
+      },
+      {
+        "feature": "numeric__avg_lead_time_days",
+        "importance": 0.00657632879258737
+      },
+      {
+        "feature": "numeric__soldout_rate_trailing_4w",
+        "importance": 0.00653485204268249
+      },
+      {
+        "feature": "categorical__season_peak",
+        "importance": 0.005334828012132774
+      },
+      {
+        "feature": "numeric__wholesale_cost_inr",
+        "importance": 0.004690975085926452
+      },
+      {
+        "feature": "categorical__corridor_id_C01",
+        "importance": 0.004377033603282263
+      },
+      {
+        "feature": "numeric__week_cos1",
+        "importance": 0.004214029539516497
+      },
+      {
+        "feature": "categorical__season_off",
+        "importance": 0.003885670503062904
+      },
+      {
+        "feature": "numeric__iso_week",
+        "importance": 0.0035454633742850504
+      },
+      {
+        "feature": "numeric__week_sin1",
+        "importance": 0.0030987710868502793
+      },
+      {
+        "feature": "numeric__week_sin2",
+        "importance": 0.002613085236785287
+      },
+      {
+        "feature": "categorical__corridor_id_C05",
+        "importance": 0.0018529013306649504
+      },
+      {
+        "feature": "categorical__event_type_holiday",
+        "importance": 0.00121094512179423
+      },
+      {
+        "feature": "categorical__season_shoulder",
+        "importance": 0.0011341031238886648
+      },
+      {
+        "feature": "numeric__week_cos2",
+        "importance": 0.0010391551974861441
+      },
+      {
+        "feature": "numeric__school_holiday_flag",
+        "importance": 0.0007087249841740117
+      },
+      {
+        "feature": "numeric__holiday_flag",
+        "importance": 0.0006469112200460139
+      },
+      {
+        "feature": "categorical__event_type_festival",
+        "importance": 0.0004542291978059708
+      },
+      {
+        "feature": "categorical__event_type_sport",
+        "importance": 0.00037707888908152095
+      },
+      {
+        "feature": "categorical__corridor_id_C03",
+        "importance": 0.00022391012036430507
+      },
+      {
+        "feature": "categorical__corridor_id_C02",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__corridor_id_C04",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__corridor_id_C06",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__corridor_id_C07",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__corridor_id_C08",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__event_type_conference",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__event_type_none",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__inventory_type_flight_block",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__inventory_type_hotel",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__supplier_mode_API",
+        "importance": 0.0
+      },
+      {
+        "feature": "categorical__supplier_mode_EDI",
+        "importance": 0.0
+      },
+      {
+        "feature": "numeric__lead_weeks",
+        "importance": 0.0
+      }
+    ],
+    "features": [
+      "numeric__capacity_units",
+      "numeric__search_volume",
+      "numeric__look_to_book",
+      "numeric__soldout_rate_trailing_4w",
+      "numeric__cancel_rate_trailing_4w",
+      "numeric__bookings_ly",
+      "numeric__avg_lead_time_days",
+      "numeric__holiday_flag",
+      "numeric__school_holiday_flag",
+      "numeric__event_intensity",
+      "numeric__competitor_price_index",
+      "numeric__wholesale_cost_inr",
+      "numeric__spot_cost_inr",
+      "numeric__reference_sell_price_inr",
+      "numeric__supplier_api_latency_hours",
+      "numeric__spot_fill_rate",
+      "numeric__lead_weeks",
+      "numeric__iso_week",
+      "numeric__week_sin1",
+      "numeric__week_cos1",
+      "numeric__week_sin2",
+      "numeric__week_cos2",
+      "numeric__log_search_volume",
+      "numeric__log_look_to_book",
+      "categorical__corridor_id_C01",
+      "categorical__corridor_id_C02",
+      "categorical__corridor_id_C03",
+      "categorical__corridor_id_C04",
+      "categorical__corridor_id_C05",
+      "categorical__corridor_id_C06",
+      "categorical__corridor_id_C07",
+      "categorical__corridor_id_C08",
+      "categorical__inventory_type_flight_block",
+      "categorical__inventory_type_hotel",
+      "categorical__season_off",
+      "categorical__season_peak",
+      "categorical__season_shoulder",
+      "categorical__event_type_conference",
+      "categorical__event_type_festival",
+      "categorical__event_type_holiday",
+      "categorical__event_type_none",
+      "categorical__event_type_sport",
+      "categorical__supplier_mode_API",
+      "categorical__supplier_mode_EDI"
+    ],
+    "holdout": {
+      "intervalCoverage80Pct": 76.20192307692307,
+      "maeUnits": 24.026663585139037,
+      "mapePct": 10.496467060147515,
+      "r2": 0.8259115707409059
+    },
+    "loss": "quantile",
+    "quantiles": [
+      0.1,
+      0.5,
+      0.9
+    ]
+  },
+  "plan": {
+    "currency": "INR",
+    "cvarCapPct": 5.8,
+    "cvarTailAlpha": 0.05,
+    "defaultBudgetInr": 5000000,
+    "horizonDays": 7,
+    "horizonEnd": "2027-02-07",
+    "horizonStart": "2027-02-01",
+    "mcPaths": 5000,
+    "mcSeed": 20260201,
+    "prebuyShare": 0.8
+  },
+  "provenance": {
+    "rows": 2912,
+    "seed": 20260201,
+    "source": "synthetic",
+    "testWeeks": [
+      "2025-12-29",
+      "2026-12-21"
+    ],
+    "trainWeeks": [
+      "2020-01-06",
+      "2025-12-22"
+    ]
+  },
+  "risk": {
+    "commonShockWeight": 0.5,
+    "correlationMatrix": [
+      [
+        1.0,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        1.0,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        0.5,
+        1.0,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        0.5,
+        0.5,
+        1.0,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        1.0,
+        0.5,
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        1.0,
+        0.5,
+        0.5
+      ],
+      [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        1.0,
+        0.5
+      ],
+      [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        1.0
+      ]
+    ]
+  },
+  "schemaVersion": "1.0.0",
+  "waterfall": [
+    {
+      "name": "Agent markdown",
+      "realizationPctOfCost": 0.52,
+      "stage": 1,
+      "takeRateOfRemaining": 0.35,
+      "triggerDaysBeforeTravel": 14
+    },
+    {
+      "name": "OTA flash sale",
+      "realizationPctOfCost": 0.36,
+      "stage": 2,
+      "takeRateOfRemaining": 0.5,
+      "triggerDaysBeforeTravel": 7
+    },
+    {
+      "name": "Wholesaler buyback",
+      "realizationPctOfCost": 0.22,
+      "stage": 3,
+      "takeRateOfRemaining": 0.6,
+      "triggerDaysBeforeTravel": 3
+    },
+    {
+      "name": "Write-off",
+      "realizationPctOfCost": 0.0,
+      "stage": 4,
+      "takeRateOfRemaining": 1.0,
+      "triggerDaysBeforeTravel": 0
+    }
+  ]
+}
