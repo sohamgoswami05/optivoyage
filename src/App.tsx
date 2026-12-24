@@ -31,8 +31,10 @@ import { FrontierView } from './lab/FrontierView';
 import { TimelineView } from './lab/TimelineView';
 import { CorrelationHeatmapView } from './lab/CorrelationHeatmapView';
 import { WavesView } from './lab/WavesView';
+import { RmsOpsView } from './lab/RmsOpsView';
 import { CompareView } from './lab/CompareView';
 import { CommandPalette, type CommandItem } from './lab/CommandPalette';
+import { SkeletonReveal } from './craft/primitives';
 
 const baseArtifact = rawArtifacts as Artifacts;
 const DEFAULT_CORRIDOR_ID = 'C01';
@@ -40,6 +42,45 @@ const DEFAULT_CORRIDOR_ID = 'C01';
 export default function App() {
   const initialUrl = useMemo(() => readUrlState(), []);
   const defaultBudgetInr = baseArtifact.plan.defaultBudgetInr;
+
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('ov_theme') === 'dark';
+    } catch {
+      return false;
+    }
+  });
+  const [favorites, setFavorites] = useState<Set<string>>(() => {
+    try {
+      const raw = window.localStorage.getItem('ov_favs');
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set(['C01']);
+    } catch {
+      return new Set(['C01']);
+    }
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+    try {
+      window.localStorage.setItem('ov_theme', isDark ? 'dark' : 'light');
+    } catch {
+      // ignore storage errors
+    }
+  }, [isDark]);
+
+  const toggleFavorite = (corridorId: string) => {
+    setFavorites((prev) => {
+      const next = new Set(prev);
+      if (next.has(corridorId)) next.delete(corridorId);
+      else next.add(corridorId);
+      try {
+        window.localStorage.setItem('ov_favs', JSON.stringify([...next]));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const [budgetInr, setBudgetInr] = useState<number>(initialUrl.budgetInr ?? defaultBudgetInr);
   const [selectedCorridorId, setSelectedCorridorId] = useState<string>(DEFAULT_CORRIDOR_ID);
@@ -54,12 +95,10 @@ export default function App() {
   const [shockId, setShockId] = useState<StressShockId>(initialUrl.shockId ?? 'base');
   const [pinned, setPinned] = useState<PinnedScenario[]>([]);
 
-  // Sync URL query params so any scenario state can be bookmarked/shared.
   useEffect(() => {
     writeUrlState(budgetInr, policy, shockId, activeTab);
   }, [budgetInr, policy, shockId, activeTab]);
 
-  // Global Ctrl+K / Cmd+K quick-command palette shortcut.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -76,7 +115,6 @@ export default function App() {
     [policy, shockId],
   );
 
-  // Solve strictly inside useMemo and time only the engine call via performance.now().
   const { plan, solveLatencyMs } = useMemo(() => {
     const start = performance.now();
     const solved = solve(activeArtifact, budgetInr);
@@ -96,7 +134,6 @@ export default function App() {
       ? null
       : plan.expectedNetProfitInr - baselineAtBudget.expectedNetProfitInr;
 
-  // Multi-budget Efficient Frontier (only computed when viewing Frontier tab).
   const frontierPoints = useMemo(() => {
     if (activeTab !== 'frontier') return [];
     return computeFrontier(activeArtifact);
@@ -186,13 +223,24 @@ export default function App() {
     ]);
   };
 
+  const searchOptions = useMemo(
+    () =>
+      plan.corridors.map((c) => ({
+        id: c.corridorId,
+        label: `${c.corridorId} · ${c.corridor.name}`,
+      })),
+    [plan.corridors],
+  );
+
   const commandItems: CommandItem[] = useMemo(() => {
     const list: CommandItem[] = [
+      { id: 'theme', group: 'Theme', label: isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode', onSelect: () => setIsDark((d) => !d) },
       { id: 'tab-desk', group: 'View', label: 'Desk Workstation', onSelect: () => setActiveTab('desk') },
       { id: 'tab-frontier', group: 'View', label: 'Efficient Frontier (₹10L–₹1Cr)', onSelect: () => setActiveTab('frontier') },
       { id: 'tab-timeline', group: 'View', label: 'Pre-Buy Execution Timeline', onSelect: () => setActiveTab('timeline') },
       { id: 'tab-matrix', group: 'View', label: 'Risk Matrix & Supplier Scorecard', onSelect: () => setActiveTab('matrix') },
       { id: 'tab-waves', group: 'View', label: 'Rolling T−90/T−35/T−10 Waves', onSelect: () => setActiveTab('waves') },
+      { id: 'tab-rms', group: 'View', label: 'RMS Ops (Displacement, Pickup, Parity)', onSelect: () => setActiveTab('rms') },
       { id: 'tab-compare', group: 'View', label: 'Scenario Comparison Matrix', onSelect: () => setActiveTab('compare') },
     ];
     for (const p of BUDGET_PRESETS) {
@@ -247,15 +295,17 @@ export default function App() {
       { id: 'act-reset', group: 'Action', label: 'Reset All to Default Preset', onSelect: handleResetAll },
     );
     return list;
-  }, [plan, activeArtifact, policy, shockId]);
+  }, [isDark, plan, activeArtifact, policy, shockId]);
 
   return (
-    <div className="flex min-h-svh w-full flex-col overflow-x-clip bg-[#F8FAFC] text-[#0F172A]">
+    <div className="flex min-h-svh w-full flex-col overflow-x-clip bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors">
       <ControlBar
         budgetInr={budgetInr}
         defaultBudgetInr={defaultBudgetInr}
         mcPaths={activeArtifact.plan.mcPaths}
         solveLatencyMs={solveLatencyMs}
+        isDark={isDark}
+        onToggleTheme={() => setIsDark((d) => !d)}
         onBudgetChange={setBudgetInr}
         onReset={handleResetAll}
         onExportCsv={() => exportPlanCsv(plan, activeArtifact)}
@@ -268,12 +318,18 @@ export default function App() {
         shockId={shockId}
         pinnedCount={pinned.length}
         deltaProfitInr={deltaProfitInr}
+        searchOptions={searchOptions}
         onTabChange={setActiveTab}
         onPolicyChange={setPolicy}
         onShockChange={setShockId}
         onPinScenario={handlePinScenario}
+        onExportCsv={() => exportPlanCsv(plan, activeArtifact)}
         onExportJson={() => exportPlanJson(plan, activeArtifact, policy, shockId)}
         onExportBrief={() => exportExecutiveBrief(plan, activeArtifact, policy, shockId)}
+        onPickCorridor={(cid) => {
+          setSelectedCorridorId(cid);
+          setActiveTab('desk');
+        }}
         onOpenPalette={() => setPaletteOpen(true)}
       />
 
@@ -288,6 +344,8 @@ export default function App() {
               filter={filter}
               cvarCapPct={activeArtifact.plan.cvarCapPct}
               prebuySharePct={prebuySharePct}
+              favorites={favorites}
+              onToggleFavorite={toggleFavorite}
               onFilterChange={setFilter}
               onSelectCorridor={setSelectedCorridorId}
             />
@@ -302,51 +360,63 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'frontier' && (
-          <FrontierView
-            points={frontierPoints}
-            currentBudgetInr={budgetInr}
-            cvarCapPct={activeArtifact.plan.cvarCapPct}
-            onSelectBudget={(nextB) => setBudgetInr(nextB)}
-          />
-        )}
+        {activeTab !== 'desk' && (
+          <SkeletonReveal revealKey={`${activeTab}-${shockId}-${policy.profileId}`}>
+            {activeTab === 'frontier' && (
+              <FrontierView
+                points={frontierPoints}
+                currentBudgetInr={budgetInr}
+                cvarCapPct={activeArtifact.plan.cvarCapPct}
+                onSelectBudget={(nextB) => setBudgetInr(nextB)}
+              />
+            )}
 
-        {activeTab === 'timeline' && (
-          <TimelineView
-            allocations={plan.corridors}
-            horizonStart={activeArtifact.plan.horizonStart}
-            horizonEnd={activeArtifact.plan.horizonEnd}
-            onInspectCorridor={(cid) => {
-              setSelectedCorridorId(cid);
-              setActiveTab('desk');
-            }}
-          />
-        )}
+            {activeTab === 'timeline' && (
+              <TimelineView
+                allocations={plan.corridors}
+                horizonStart={activeArtifact.plan.horizonStart}
+                horizonEnd={activeArtifact.plan.horizonEnd}
+                onInspectCorridor={(cid) => {
+                  setSelectedCorridorId(cid);
+                  setActiveTab('desk');
+                }}
+              />
+            )}
 
-        {activeTab === 'matrix' && (
-          <CorrelationHeatmapView
-            artifact={activeArtifact}
-            allocations={plan.corridors}
-            onInspectCorridor={(cid) => {
-              setSelectedCorridorId(cid);
-              setActiveTab('desk');
-            }}
-          />
-        )}
+            {activeTab === 'matrix' && (
+              <CorrelationHeatmapView
+                artifact={activeArtifact}
+                allocations={plan.corridors}
+                onInspectCorridor={(cid) => {
+                  setSelectedCorridorId(cid);
+                  setActiveTab('desk');
+                }}
+              />
+            )}
 
-        {activeTab === 'waves' && <WavesView plan={plan} />}
+            {activeTab === 'waves' && <WavesView plan={plan} />}
 
-        {activeTab === 'compare' && (
-          <CompareView
-            pinned={pinned}
-            onRemovePin={(id) => setPinned((prev) => prev.filter((p) => p.id !== id))}
-            onClearPins={() => setPinned([])}
-            onLoadStarterCompare={handleLoadStarterCompare}
-          />
+            {activeTab === 'rms' && (
+              <RmsOpsView
+                allocations={plan.corridors}
+                selectedCorridorId={selectedAllocation.corridorId}
+                onSelectCorridor={setSelectedCorridorId}
+              />
+            )}
+
+            {activeTab === 'compare' && (
+              <CompareView
+                pinned={pinned}
+                onRemovePin={(id) => setPinned((prev) => prev.filter((p) => p.id !== id))}
+                onClearPins={() => setPinned([])}
+                onLoadStarterCompare={handleLoadStarterCompare}
+              />
+            )}
+          </SkeletonReveal>
         )}
       </main>
 
-      <footer className="border-t border-[#E2E8F0] bg-white px-4 py-1 text-center text-[10.5px] font-normal text-[#475569]">
+      <footer className="border-t border-[var(--border-hair)] bg-[var(--bg-surface)] px-4 py-1 text-center text-[10.5px] font-normal text-[#475569] transition-colors">
         <span className="tabular-nums">
           Synthetic B2B dataset ({formatUnits(activeArtifact.provenance.rows)} weekly rows ·
           52-week holdout MAPE {formatPct(activeArtifact.model.holdout.mapePct, 2)} · R²{' '}
@@ -355,7 +425,7 @@ export default function App() {
           {formatUnits(activeArtifact.plan.mcPaths)}-path Monte Carlo (seed{' '}
           {activeArtifact.plan.mcSeed}) · Horizon{' '}
           {formatHorizonRange(activeArtifact.plan.horizonStart, activeArtifact.plan.horizonEnd)}
-          {' · '}Branch: feat/next-gen-desk (Press Ctrl+K for commands)
+          {' · '}Branch: feat/craft-edition (Ctrl+K)
         </span>
       </footer>
 

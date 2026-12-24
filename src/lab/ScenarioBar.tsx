@@ -1,4 +1,4 @@
-import { BookmarkPlus, Command, FileJson, FileText } from 'lucide-react';
+import { BookmarkPlus, Command } from 'lucide-react';
 import { formatInrCompact } from '../engine/format';
 import {
   RISK_PROFILES,
@@ -7,6 +7,12 @@ import {
   type StressShockId,
   type WorkspaceTab,
 } from './scenarios';
+import {
+  ExpandingSearch,
+  FluidTabBar,
+  MagneticButton,
+  OriginExportMenu,
+} from '../craft/primitives';
 
 interface ScenarioBarProps {
   activeTab: WorkspaceTab;
@@ -14,23 +20,17 @@ interface ScenarioBarProps {
   shockId: StressShockId;
   pinnedCount: number;
   deltaProfitInr: number | null;
+  searchOptions: Array<{ id: string; label: string }>;
   onTabChange: (tab: WorkspaceTab) => void;
   onPolicyChange: (next: PolicyConfig) => void;
   onShockChange: (shock: StressShockId) => void;
   onPinScenario: () => void;
+  onExportCsv: () => void;
   onExportJson: () => void;
   onExportBrief: () => void;
+  onPickCorridor: (corridorId: string) => void;
   onOpenPalette: () => void;
 }
-
-const TABS: ReadonlyArray<{ id: WorkspaceTab; label: string }> = [
-  { id: 'desk', label: 'Desk' },
-  { id: 'frontier', label: 'Frontier' },
-  { id: 'timeline', label: 'Timeline' },
-  { id: 'matrix', label: 'Risk Matrix' },
-  { id: 'waves', label: 'Waves' },
-  { id: 'compare', label: 'Compare' },
-];
 
 export function ScenarioBar({
   activeTab,
@@ -38,50 +38,39 @@ export function ScenarioBar({
   shockId,
   pinnedCount,
   deltaProfitInr,
+  searchOptions,
   onTabChange,
   onPolicyChange,
   onShockChange,
   onPinScenario,
+  onExportCsv,
   onExportJson,
   onExportBrief,
+  onPickCorridor,
   onOpenPalette,
 }: ScenarioBarProps) {
+  const tabs = [
+    { id: 'desk' as const, label: 'Desk' },
+    { id: 'frontier' as const, label: 'Frontier' },
+    { id: 'timeline' as const, label: 'Timeline' },
+    { id: 'matrix' as const, label: 'Risk Matrix' },
+    { id: 'waves' as const, label: 'Waves' },
+    { id: 'rms' as const, label: 'RMS Ops' },
+    { id: 'compare' as const, label: 'Compare', badge: pinnedCount },
+  ];
+
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-[#E2E8F0] bg-[#F8FAFC] px-4 py-1.5">
-      {/* Left: Workspace View Tabs */}
-      <nav
-        aria-label="Workspace views"
-        className="flex shrink-0 items-center gap-0.5 rounded border border-[#E2E8F0] bg-white p-0.5"
-      >
-        {TABS.map((tab) => {
-          const active = activeTab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => onTabChange(tab.id)}
-              aria-current={active ? 'page' : undefined}
-              className={
-                active
-                  ? 'whitespace-nowrap rounded-[3px] bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1D4ED8] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]'
-                  : 'whitespace-nowrap rounded-[3px] px-2.5 py-0.5 text-[11px] font-medium text-[#64748B] hover:bg-[#F8FAFC] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]'
-              }
-            >
-              {tab.label}
-              {tab.id === 'compare' && pinnedCount > 0 && (
-                <span className="tabular-nums ml-1 rounded bg-[#1D4ED8] px-1 text-[9.5px] font-semibold text-white">
-                  {pinnedCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </nav>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-[var(--border-hair)] bg-[var(--bg-canvas)] px-4 py-1.5 transition-colors">
+      {/* Left: Fluid Tab Bar + Expanding Search */}
+      <div className="flex flex-wrap items-center gap-2">
+        <FluidTabBar tabs={tabs} activeId={activeTab} onChange={onTabChange} />
+        <ExpandingSearch options={searchOptions} onPick={onPickCorridor} />
+      </div>
 
       {/* Center: Risk Profile + Policy Sliders + Stress Shock */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
         <div
-          className="flex shrink-0 items-center gap-0.5 rounded border border-[#E2E8F0] bg-white p-0.5"
+          className="flex shrink-0 items-center gap-0.5 rounded border border-[var(--border-hair)] bg-[var(--bg-surface)] p-0.5"
           role="group"
           aria-label="Risk appetite profile"
         >
@@ -101,8 +90,8 @@ export function ScenarioBar({
                 }
                 className={
                   active
-                    ? 'whitespace-nowrap rounded-[3px] bg-[#0F172A] px-2 py-0.5 text-[10.5px] font-medium text-white'
-                    : 'whitespace-nowrap rounded-[3px] px-2 py-0.5 text-[10.5px] font-medium text-[#64748B] hover:text-[#0F172A]'
+                    ? 'whitespace-nowrap rounded-[3px] bg-[#0F172A] px-2 py-0.5 text-[10.5px] font-medium text-white focus-visible:outline-2 focus-visible:outline-[#1D4ED8]'
+                    : 'whitespace-nowrap rounded-[3px] px-2 py-0.5 text-[10.5px] font-medium text-[#64748B] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]'
                 }
               >
                 {profile.label}
@@ -128,7 +117,7 @@ export function ScenarioBar({
                   prebuySharePct: Number(e.target.value),
                 })
               }
-              className="budget-slider w-14"
+              className="budget-slider w-12"
               aria-label="Pre-buy cap percentage"
             />
             <span className="tabular-nums w-8 font-semibold text-[#0F172A]">
@@ -137,7 +126,7 @@ export function ScenarioBar({
           </label>
 
           <label className="flex items-center gap-1 whitespace-nowrap">
-            <span>CVaR Cap</span>
+            <span>CVaR</span>
             <input
               type="range"
               min={1}
@@ -151,7 +140,7 @@ export function ScenarioBar({
                   cvarCapPct: Number(e.target.value),
                 })
               }
-              className="budget-slider w-14"
+              className="budget-slider w-12"
               aria-label="CVaR cap percentage"
             />
             <span className="tabular-nums w-9 font-semibold text-[#B91C1C]">
@@ -185,55 +174,46 @@ export function ScenarioBar({
           <span
             className={
               deltaProfitInr >= 0
-                ? 'tabular-nums whitespace-nowrap rounded border border-[#A7F3D0] bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold text-[#047857]'
-                : 'tabular-nums whitespace-nowrap rounded border border-[#FECACA] bg-[#FEF2F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#B91C1C]'
+                ? 'tabular-nums craft-bleed-highlight whitespace-nowrap rounded border border-[#A7F3D0] bg-[#ECFDF5] py-0.5 text-[10px] font-semibold text-[#047857]'
+                : 'tabular-nums craft-bleed-highlight whitespace-nowrap rounded border border-[#FECACA] bg-[#FEF2F2] py-0.5 text-[10px] font-semibold text-[#B91C1C]'
             }
             title="Net profit delta vs default Balanced Base Case at the same budget"
           >
-            Δ Profit {deltaProfitInr >= 0 ? '+' : ''}
+            Δ {deltaProfitInr >= 0 ? '+' : ''}
             {formatInrCompact(deltaProfitInr)}
           </span>
         )}
       </div>
 
-      {/* Right: Pin, JSON Export, Ctrl+K Palette */}
+      {/* Right: Magnetic Pin, Origin-Aware Export Menu, Ctrl+K */}
       <div className="flex shrink-0 items-center gap-1.5">
-        <button
-          type="button"
+        <MagneticButton
           onClick={onPinScenario}
           disabled={pinnedCount >= 3}
-          title={pinnedCount >= 3 ? 'Maximum 3 scenarios pinned — remove one in Compare' : 'Pin current plan to Compare tab'}
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#0F172A] hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-45"
+          title={
+            pinnedCount >= 3
+              ? 'Maximum 3 scenarios pinned — hold Clear all in Compare'
+              : 'Pin current plan to Compare tab'
+          }
+          className="inline-flex items-center gap-1 rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#0F172A] hover:bg-[#F1F5F9] disabled:cursor-not-allowed disabled:opacity-45"
         >
           <BookmarkPlus className="h-3 w-3 text-[#1D4ED8]" strokeWidth={1.75} />
           <span>Pin ({pinnedCount}/3)</span>
-        </button>
+        </MagneticButton>
 
-        <button
-          type="button"
-          onClick={onExportJson}
-          title="Export current scenario snapshot as JSON"
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
-        >
-          <FileJson className="h-3 w-3 text-[#475569]" strokeWidth={1.75} />
-          <span>JSON</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onExportBrief}
-          title="Download formatted Markdown executive brief"
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#CBD5E1] bg-white px-2 py-0.5 text-[10.5px] font-medium text-[#0F172A] hover:bg-[#F1F5F9]"
-        >
-          <FileText className="h-3 w-3 text-[#475569]" strokeWidth={1.75} />
-          <span>Brief</span>
-        </button>
+        <OriginExportMenu
+          options={[
+            { id: 'csv', label: 'Procurement Plan', hint: '.csv', onSelect: onExportCsv },
+            { id: 'json', label: 'Scenario Snapshot', hint: '.json', onSelect: onExportJson },
+            { id: 'brief', label: 'Executive Brief', hint: '.md', onSelect: onExportBrief },
+          ]}
+        />
 
         <button
           type="button"
           onClick={onOpenPalette}
           title="Open quick command palette (Ctrl+K)"
-          className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#64748B] hover:border-[#CBD5E1] hover:text-[#0F172A]"
+          className="inline-flex items-center gap-1 whitespace-nowrap rounded border border-[#E2E8F0] bg-white px-1.5 py-0.5 text-[10px] font-medium text-[#64748B] hover:border-[#CBD5E1] hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#1D4ED8]"
         >
           <Command className="h-2.5 w-2.5" strokeWidth={2} />
           <span>K</span>

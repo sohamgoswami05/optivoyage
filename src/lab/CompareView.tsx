@@ -1,4 +1,5 @@
 import { Sparkles, Trash2 } from 'lucide-react';
+import { HoldToConfirmButton } from '../craft/primitives';
 import {
   formatInr,
   formatPct,
@@ -61,13 +62,7 @@ export function CompareView({
           <h2 className="text-[12.5px] font-semibold text-[#0F172A]">
             Pinned Scenario Comparison ({pinned.length}/3)
           </h2>
-          <button
-            type="button"
-            onClick={onClearPins}
-            className="text-[11px] font-medium text-[#64748B] hover:text-[#B91C1C]"
-          >
-            Clear all
-          </button>
+          <HoldToConfirmButton label="Clear all" holdMs={850} onConfirm={onClearPins} />
         </div>
 
         <div className="overflow-x-auto">

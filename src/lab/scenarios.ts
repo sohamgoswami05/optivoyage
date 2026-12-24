@@ -1,7 +1,7 @@
 import type { Artifacts, PlanResult } from '../engine/types';
 import { solve } from '../engine/optimizer';
 
-export type WorkspaceTab = 'desk' | 'frontier' | 'timeline' | 'matrix' | 'waves' | 'compare';
+export type WorkspaceTab = 'desk' | 'frontier' | 'timeline' | 'matrix' | 'waves' | 'rms' | 'compare';
 export type RiskProfileId = 'conservative' | 'balanced' | 'growth' | 'custom';
 export type StressShockId = 'base' | 'disruption' | 'boom' | 'price_war' | 'liquidity';
 
@@ -347,7 +347,7 @@ export interface UrlDeskState {
 }
 
 const VALID_SHOCKS = new Set<StressShockId>(['base', 'disruption', 'boom', 'price_war', 'liquidity']);
-const VALID_TABS = new Set<WorkspaceTab>(['desk', 'frontier', 'timeline', 'matrix', 'waves', 'compare']);
+const VALID_TABS = new Set<WorkspaceTab>(['desk', 'frontier', 'timeline', 'matrix', 'waves', 'rms', 'compare']);
 const VALID_PROFILES = new Set<RiskProfileId>(['conservative', 'balanced', 'growth', 'custom']);
 
 export function readUrlState(): UrlDeskState {

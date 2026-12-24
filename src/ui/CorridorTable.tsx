@@ -8,6 +8,7 @@ import {
 } from '../engine/format';
 import type { CorridorAllocation } from '../engine/types';
 import { formatShortDate } from './analytics';
+import { LiquidHeartButton } from '../craft/primitives';
 
 export type CorridorFilter = 'all' | 'hotel' | 'flight_block' | 'event_surge';
 type SortKey = 'prebuy' | 'price' | 'profit' | 'avail' | 'buyWindow';
@@ -24,6 +25,8 @@ interface CorridorTableProps {
   filter: CorridorFilter;
   cvarCapPct: number;
   prebuySharePct: number;
+  favorites?: Set<string>;
+  onToggleFavorite?: (corridorId: string) => void;
   onFilterChange: (next: CorridorFilter) => void;
   onSelectCorridor: (corridorId: string) => void;
 }
@@ -52,6 +55,8 @@ export function CorridorTable({
   filter,
   cvarCapPct,
   prebuySharePct,
+  favorites,
+  onToggleFavorite,
   onFilterChange,
   onSelectCorridor,
 }: CorridorTableProps) {
@@ -260,6 +265,16 @@ export function CorridorTable({
                     }
                   >
                     <div className="flex items-center gap-1.5">
+                      {onToggleFavorite && (
+                        <LiquidHeartButton
+                          active={favorites?.has(row.corridorId) ?? false}
+                          label={row.corridorId}
+                          onToggle={(e) => {
+                            e.stopPropagation();
+                            onToggleFavorite(row.corridorId);
+                          }}
+                        />
+                      )}
                       {isFlight ? (
                         <Plane className="h-3.5 w-3.5 shrink-0 text-[#64748B]" strokeWidth={1.6} />
                       ) : (
